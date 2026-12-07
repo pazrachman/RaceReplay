@@ -1,0 +1,18 @@
+# Gameplay recordings stay out of git and the ZIP (assignment rule)
+recordings/
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Secrets
+.env
+
+# Local Claude Code files
+.claude/
+CLAUDE.md
+
+# Extracted frames and run outputs
+frames/
+output/

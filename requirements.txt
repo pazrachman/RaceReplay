@@ -1,0 +1,5 @@
+numpy>=1.26
+# 5.1.x has no prebuilt macOS 14 arm64 wheel, so pip would compile OpenCV from source.
+opencv-python>=4.9,<5.1
+yt-dlp>=2025.1.1
+pytest>=8.0
