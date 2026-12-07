@@ -1,0 +1,8 @@
+services:
+  racereplay:
+    build: .
+    image: racereplay
+    # The project folder is mounted, so code edits apply without a rebuild and
+    # recordings/ and output/ are shared with the host.
+    volumes:
+      - .:/app

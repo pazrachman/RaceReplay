@@ -1,0 +1,10 @@
+.git
+.venv
+.env
+recordings
+output
+frames
+__pycache__
+.pytest_cache
+.claude
+CLAUDE.md
