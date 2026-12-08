@@ -6,3 +6,8 @@ services:
     # recordings/ and output/ are shared with the host.
     volumes:
       - .:/app
+    # OPENROUTER_API_KEY (and optionally LLM_MODEL) for --classify-items.
+    # The file is optional and is never committed.
+    env_file:
+      - path: .env
+        required: false

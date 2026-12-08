@@ -34,8 +34,17 @@ Output in `output/<video>_<start>/`:
 - `place/`, `item/`: the HUD crops of every frame
   (`python scripts/contact_sheet.py output/<run_folder>` tiles them into one image).
 
-Place-reading accuracy against the hand labels in `labels/`:
-`docker compose run --rm racereplay python scripts/evaluate_place.py`
+Accuracy against the hand labels in `labels/`:
+```bash
+docker compose run --rm racereplay python scripts/evaluate_place.py
+docker compose run --rm racereplay python scripts/evaluate_items.py
+```
+
+### Item names (vision model)
+Without a key every item is named `unknown`. To name items, copy `.env.example` to
+`.env`, put your OpenRouter key in it, and add `--classify-items` to `analyze`
+(or `--classify` to `evaluate_items.py`). The model is called once per item, not
+per frame, and answers are cached in `output/cache/items.json`.
 
 ## Tests
 

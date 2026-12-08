@@ -46,6 +46,8 @@ def build_parser() -> argparse.ArgumentParser:
     analyze.add_argument("--duration", type=parse_time, help="excerpt length")
     analyze.add_argument("--fps", type=float, default=4.0, help="frames sampled per second")
     analyze.add_argument("--out", type=Path, default=Path("output"), help="output folder")
+    analyze.add_argument("--classify-items", action="store_true",
+                         help="name items with the vision model (needs OPENROUTER_API_KEY; costs a little)")
     return parser
 
 
@@ -105,7 +107,11 @@ def main(argv: list[str] | None = None) -> int:
         save_frame(video, c.seen_at, out_dir / "events" / f"t{c.time:08.2f}_{c.before}to{c.after}.png")
 
     items = find_items(boxes)
-    classifier = ItemClassifier()
+    if args.classify_items:
+        from racereplay.classify import OpenRouterItemClassifier
+        classifier: ItemClassifier = OpenRouterItemClassifier()
+    else:
+        classifier = ItemClassifier()  # no model: every item stays "unknown"
     (out_dir / "items").mkdir(exist_ok=True)
     for item in items:
         image = content_image(cv2.imread(str(out_dir / "item" / f"t{boxes[item.frame_index].time:08.2f}.png")))
