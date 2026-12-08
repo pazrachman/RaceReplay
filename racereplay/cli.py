@@ -11,11 +11,12 @@ from pathlib import Path
 import cv2
 
 from racereplay.frames import sample_frames, save_frame
-from racereplay.hud import PLACE, REGIONS, crop
+from racereplay.hud import ITEM, PLACE, REGIONS, crop
+from racereplay.items import BoxReader, BoxReading, ItemClassifier, content_image, find_held_items
 from racereplay.place import PlaceReader
 from racereplay.races import load_races
 from racereplay.source import resolve_source
-from racereplay.timeline import describe, fill_unknown, find_changes
+from racereplay.timeline import describe, fill_unknown, find_changes, format_time
 
 log = logging.getLogger("racereplay")
 
@@ -59,17 +60,20 @@ def resolve_args(parser: argparse.ArgumentParser, args: argparse.Namespace) -> a
 
 
 def read_frames(video: Path, start: float, duration: float, fps: float, out_dir: Path,
-                reader: PlaceReader) -> list[tuple[float, int | None]]:
-    """Sample the excerpt, save the HUD crops and read the place of every frame."""
+                reader: PlaceReader, box_reader: BoxReader
+                ) -> tuple[list[tuple[float, int | None]], list[BoxReading]]:
+    """Sample the excerpt, save the HUD crops, read the place and the item box of every frame."""
     for region in REGIONS:
         (out_dir / region.name).mkdir(parents=True, exist_ok=True)
-    readings = []
+    places, boxes = [], []
     for timestamp, frame in sample_frames(video, start, duration, fps):
         for region in REGIONS:
             cv2.imwrite(str(out_dir / region.name / f"t{timestamp:08.2f}.png"), crop(frame, region))
-        readings.append((round(timestamp, 2), reader.read(crop(frame, PLACE)).place))
-    log.info("saved HUD crops of %d frames to %s", len(readings), out_dir)
-    return readings
+        time = round(timestamp, 2)
+        places.append((time, reader.read(crop(frame, PLACE)).place))
+        boxes.append(box_reader.read(time, crop(frame, ITEM)))
+    log.info("saved HUD crops of %d frames to %s", len(places), out_dir)
+    return places, boxes
 
 
 def write_csv(path: Path, header: list[str], rows) -> None:
@@ -86,7 +90,8 @@ def main(argv: list[str] | None = None) -> int:
     video = resolve_source(args.source, Path("recordings"))
     out_dir = args.out / f"{video.stem}_{int(args.start)}"
 
-    readings = read_frames(video, args.start, args.duration, args.fps, out_dir, PlaceReader())
+    readings, boxes = read_frames(video, args.start, args.duration, args.fps, out_dir,
+                                  PlaceReader(), BoxReader())
     points = fill_unknown(readings)
     changes = find_changes(points, end_time=args.start + len(readings) / args.fps)
 
@@ -99,9 +104,25 @@ def main(argv: list[str] | None = None) -> int:
     for c in changes:
         save_frame(video, c.seen_at, out_dir / "events" / f"t{c.time:08.2f}_{c.before}to{c.after}.png")
 
+    items = find_held_items(boxes)
+    classifier = ItemClassifier()
+    (out_dir / "items").mkdir(exist_ok=True)
+    for item in items:
+        image = content_image(cv2.imread(str(out_dir / "item" / f"t{boxes[item.frame_index].time:08.2f}.png")))
+        cv2.imwrite(str(out_dir / "items" / f"t{item.start:08.2f}.png"), image)
+        item.name = classifier.classify(image)
+    write_csv(out_dir / "items.csv", ["start", "end", "held", "left_at", "how_left", "name"],
+              [(i.start, i.end, round(i.held, 2), "" if i.left_at is None else i.left_at,
+                i.how_left or "", i.name) for i in items])
+
     places = [p.place for p in points if p.place is not None]
     if places:
         log.info("start place %d, final place %d, %d place changes", places[0], places[-1], len(changes))
+    print("Place changes:")
     for c in changes:
-        print(describe(c))
+        print("  " + describe(c))
+    print("Items:")
+    for i in items:
+        left = "still held at the end" if i.left_at is None else f"left {format_time(i.left_at)} ({i.how_left})"
+        print(f"  {format_time(i.start)}  {i.name}, held {i.held:.2f}s, {left}")
     return 0
