@@ -27,6 +27,9 @@ docker compose run --rm racereplay python -m racereplay analyze "https://www.you
 - `--fps`: frames sampled per second (default 4).
 
 Output in `output/<video>_<start>/`:
+- `report.md`: **the answer**: place changes, every item use, and the place just before
+  it and 5 seconds later (what followed the use, not proof the item caused it).
+- `items.csv` and `items/`: every item that left the box, with its picture.
 - `timeline.csv`: every sampled frame: time, place read, place after filling unknown frames.
 - `events.csv` and the printed list: every place change, with `brief` when the new place
   lasted under a second.

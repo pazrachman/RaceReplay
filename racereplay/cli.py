@@ -15,6 +15,7 @@ from racereplay.hud import ITEM, PLACE, REGIONS, crop
 from racereplay.items import BoxReader, BoxReading, ItemClassifier, content_image, find_items
 from racereplay.place import PlaceReader
 from racereplay.races import load_races
+from racereplay.report import item_effects, render
 from racereplay.source import resolve_source
 from racereplay.timeline import describe, fill_unknown, find_changes, format_time
 
@@ -121,6 +122,11 @@ def main(argv: list[str] | None = None) -> int:
               [(i.start, i.end, round(i.held, 2), "" if i.left_at is None else i.left_at,
                 i.how_left or "", int(i.quick), i.name) for i in items])
 
+    effects = item_effects(items, points, changes)
+    title = f"RaceReplay: {args.race or video.stem} ({format_time(args.start)} to {format_time(args.start + args.duration)})"
+    url = load_races()[args.race].url if args.race else (args.source if args.source.startswith("http") else "")
+    (out_dir / "report.md").write_text(render(title, url, points, changes, effects))
+
     places = [p.place for p in points if p.place is not None]
     if places:
         log.info("start place %d, final place %d, %d place changes", places[0], places[-1], len(changes))
@@ -132,4 +138,9 @@ def main(argv: list[str] | None = None) -> int:
         left = "still held at the end" if i.left_at is None else f"left {format_time(i.left_at)} ({i.how_left})"
         held = "used as soon as the roulette stopped" if i.quick else f"held {i.held:.2f}s"
         print(f"  {format_time(i.start)}  {i.name}, {held}, {left}")
+    print("After each item:")
+    for e in effects:
+        print(f"  {format_time(e.item.left_at)} {e.item.name}: place {e.place_before} -> {e.place_after} "
+              f"5 s later ({e.outcome})")
+    print(f"Report: {out_dir / 'report.md'}")
     return 0
