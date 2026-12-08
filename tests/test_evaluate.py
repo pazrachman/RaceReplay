@@ -1,6 +1,7 @@
 import pytest
 
-from racereplay.evaluate import compare, load_labels, load_races
+from racereplay.evaluate import compare, load_labels
+from racereplay.races import load_races
 
 
 @pytest.fixture

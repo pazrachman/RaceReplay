@@ -19,9 +19,11 @@ def test_parse_time_rejects(value):
         parse_time(value)
 
 
-def test_parser_requires_duration():
+@pytest.mark.parametrize("argv", [["analyze", "x.mp4"], ["analyze", "--duration", "5"]],
+                         ids=["no_duration", "no_source"])
+def test_main_needs_source_and_duration(argv):
     with pytest.raises(SystemExit):
-        build_parser().parse_args(["analyze", "x.mp4"])
+        main(argv)
 
 
 def test_main_saves_crops_for_every_frame(tiny_video, tmp_path, caplog):
@@ -32,3 +34,5 @@ def test_main_saves_crops_for_every_frame(tiny_video, tmp_path, caplog):
     assert len(list((out / "place").glob("*.png"))) == 4
     assert len(list((out / "item").glob("*.png"))) == 4
     assert "saved HUD crops of 4 frames" in caplog.text
+    assert (out / "timeline.csv").read_text().count("\n") == 5  # header + 4 frames
+    assert (out / "events.csv").read_text().count("\n") == 1   # test video has no place sign

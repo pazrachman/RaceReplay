@@ -60,3 +60,10 @@ def test_color_crop_is_accepted(reader, templates):
 def test_missing_templates_raise(tmp_path):
     with pytest.raises(FileNotFoundError):
         load_templates(tmp_path)
+
+
+@pytest.mark.parametrize("scale", [0.5, 1.5], ids=["360p", "1080p"])
+def test_other_video_sizes_are_scaled(reader, templates, scale):
+    crop = as_crop(templates[1])
+    resized = cv2.resize(crop, None, fx=scale, fy=scale)
+    assert reader.read(resized).place == 1

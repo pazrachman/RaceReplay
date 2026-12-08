@@ -8,7 +8,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from racereplay.evaluate import compare, load_labels, load_races  # noqa: E402
+from racereplay.evaluate import compare, load_labels  # noqa: E402
+from racereplay.races import load_races  # noqa: E402
 from racereplay.frames import sample_frames  # noqa: E402
 from racereplay.hud import PLACE, crop  # noqa: E402
 from racereplay.place import PlaceReader  # noqa: E402

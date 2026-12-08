@@ -15,6 +15,9 @@ TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 # Measured on both recordings: frames with no indicator score at most 0.43,
 # readable indicators score 0.45 and up (faded ones near the bottom).
 DEFAULT_THRESHOLD = 0.5
+# Templates were cut from 1280x720 frames, where the place crop is 154x122 px.
+# Crops from videos of any other size are scaled to this size before matching.
+REFERENCE_SIZE = (154, 122)  # (width, height)
 
 
 @dataclass(frozen=True)
@@ -25,6 +28,14 @@ class PlaceReading:
 
 def to_gray(image: np.ndarray) -> np.ndarray:
     return image if image.ndim == 2 else cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+
+
+def normalize(crop: np.ndarray) -> np.ndarray:
+    """Grayscale, at the size the templates were made for."""
+    gray = to_gray(crop)
+    if (gray.shape[1], gray.shape[0]) != REFERENCE_SIZE:
+        gray = cv2.resize(gray, REFERENCE_SIZE, interpolation=cv2.INTER_AREA)
+    return gray
 
 
 def load_templates(folder: Path = TEMPLATES_DIR) -> dict[int, np.ndarray]:
@@ -46,7 +57,7 @@ class PlaceReader:
 
     def scores(self, crop: np.ndarray) -> dict[int, float]:
         """Best normalized-correlation score of every template inside the crop."""
-        gray = to_gray(crop)
+        gray = normalize(crop)
         return {
             place: float(cv2.matchTemplate(gray, template, cv2.TM_CCOEFF_NORMED).max())
             for place, template in self.templates.items()

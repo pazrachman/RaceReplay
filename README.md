@@ -13,18 +13,29 @@ docker compose build
 
 ## Run
 
+The two analyzed races and their exact boundaries are in `races.csv`:
 ```bash
-docker compose run --rm racereplay python -m racereplay analyze recordings/rec1_CrbHin3jDqM.mp4 --start 4:38 --duration 165
-docker compose run --rm racereplay python -m racereplay analyze "https://www.youtube.com/watch?v=..." --start 8:50 --duration 220
+docker compose run --rm racereplay python -m racereplay analyze --race rec1
+docker compose run --rm racereplay python -m racereplay analyze --race rec2
+```
+Any other video or link:
+```bash
+docker compose run --rm racereplay python -m racereplay analyze "https://www.youtube.com/watch?v=..." --start 9:07 --duration 196
 ```
 - `source`: a local video file or a YouTube link (downloaded with yt-dlp into `recordings/`).
 - `--start`, `--duration`: the race excerpt, in seconds or `m:ss`.
 - `--fps`: frames sampled per second (default 4).
 
-Output: `output/<video>_<start>/place/*.png` and `item/*.png`, the HUD crops of
-every sampled frame, named by their time in the video.
-To check the crops by eye:
-`docker compose run --rm racereplay python scripts/contact_sheet.py output/<run_folder>`.
+Output in `output/<video>_<start>/`:
+- `timeline.csv`: every sampled frame: time, place read, place after filling unknown frames.
+- `events.csv` and the printed list: every place change, with `brief` when the new place
+  lasted under a second.
+- `events/`: the full frame of every place change, to check it by eye.
+- `place/`, `item/`: the HUD crops of every frame
+  (`python scripts/contact_sheet.py output/<run_folder>` tiles them into one image).
+
+Place-reading accuracy against the hand labels in `labels/`:
+`docker compose run --rm racereplay python scripts/evaluate_place.py`
 
 ## Tests
 

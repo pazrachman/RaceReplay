@@ -51,3 +51,13 @@ def sample_frames(video: Path, start: float, duration: float, fps: float = 4
             index += 1
     if proc.returncode not in (0, None):
         raise RuntimeError(f"ffmpeg failed with code {proc.returncode}")
+
+
+def save_frame(video: Path, time: float, path: Path) -> None:
+    """Save the full frame at `time` seconds as an image (evidence for an event)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-ss", f"{time}", "-i", str(video),
+         "-frames:v", "1", str(path)],
+        check=True,
+    )
