@@ -12,6 +12,11 @@ During the roulette the big circle is often empty or blurred for a few frames;
 those are not items. A hold must last MIN_HOLD_FRAMES frames showing the same
 non-empty picture.
 Short odd frames (a white flash when the roulette stops) are bridged.
+
+Hand labels showed that about a third of the items are used right when the
+roulette stops, before they are shown still for 3 frames. So every time the box
+disappears counts as an item leaving it, even if no hold was seen; the item
+picture is then the last frame that showed one, and it may be blurred.
 """
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -129,6 +134,7 @@ class HeldItem:
     left_at: float | None        # first frame it was gone (None: still held at the end)
     how_left: str | None         # "box empty" or "next item"
     frame_index: int             # the clearest frame of the hold, for the classifier
+    quick: bool = False          # used as soon as the roulette stopped: no still hold seen
     name: str = "unknown"
     indices: list[int] = field(default_factory=list, repr=False)
 
@@ -178,6 +184,39 @@ def find_held_items(readings: list[BoxReading]) -> list[HeldItem]:
         items.append(HeldItem(readings[run[0]].time, readings[run[-1]].time, left_at, how,
                               clearest, indices=run))
     return items
+
+
+def box_episodes(readings: list[BoxReading], max_gap: int = 2) -> list[tuple[int, int]]:
+    """(first, last) frame indices of each stretch where the box is drawn,
+    joining stretches split by up to `max_gap` frames."""
+    episodes: list[list[int]] = []
+    for i, reading in enumerate(readings):
+        if not reading.present:
+            continue
+        if episodes and i - episodes[-1][1] <= max_gap + 1:
+            episodes[-1][1] = i
+        else:
+            episodes.append([i, i])
+    return [(a, b) for a, b in episodes]
+
+
+def find_items(readings: list[BoxReading]) -> list[HeldItem]:
+    """Every item that left the box: the held ones, plus one quick item for each
+    time the box disappeared without a hold having ended there."""
+    items = find_held_items(readings)
+    for first, last in box_episodes(readings):
+        after = last + 1
+        left_at = readings[after].time if after < len(readings) else None
+        if any(item.left_at == left_at for item in items if first <= item.indices[0] <= last):
+            continue  # a held item already left the box at the end of this episode
+        if any(item.left_at is None and first <= item.indices[0] <= last for item in items):
+            continue  # still held at the end of the race
+        shown = [k for k in range(first, last + 1) if readings[k].has_item]
+        index = shown[-1] if shown else last
+        items.append(HeldItem(readings[index].time, readings[index].time, left_at,
+                              None if left_at is None else "box empty", index, quick=True,
+                              indices=[index]))
+    return sorted(items, key=lambda item: item.start)
 
 
 class ItemClassifier:

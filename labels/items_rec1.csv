@@ -1,0 +1,15 @@
+# Item uses read by eye from the item-box crops (2 per second, checked at 4 per second
+# where needed): when the item left the box, and which item it was. ~ = 0.5 s precision.
+left_at,item
+304.75,coin
+321.0,green shell
+350.75,banana
+351.25,banana
+382.25,banana
+400.25,super horn
+421.5,coin
+422.75,banana
+467.0,mushroom
+472.75,banana
+473.25,coin
+498.25,coin

@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from racereplay.items import (BoxReader, BoxReading, ItemClassifier, REFERENCE_SIZE, SIGNATURE_SIZE,
-                              _load, content_image, find_held_items)
+                              _load, box_episodes, content_image, find_held_items, find_items)
 
 log = logging.getLogger(__name__)
 RNG = np.random.default_rng(0)
@@ -85,3 +85,23 @@ def test_classifier_stub_can_replace_the_real_one():
     image = np.zeros((10, 10, 3), np.uint8)
     assert [classifier.classify(image), classifier.classify(image)] == ["banana", "mushroom"]
     assert ItemClassifier().classify(image) == "unknown"
+
+
+@pytest.mark.parametrize(
+    "frames, expected",
+    [
+        ([NONE, A, A, A, A, NONE], [(1.25, False)]),                    # held: no extra quick item
+        ([NONE, roulette(), roulette(), A, NONE], [(1.0, True)]),      # used as the roulette stopped
+        ([NONE, roulette(), roulette(), NONE, roulette(), NONE], [(1.25, True)]),  # 1-frame gap joined
+        ([NONE, A, A, A, NONE, NONE, NONE, roulette(), NONE], [(1.0, False), (2.0, True)]),
+        ([NONE, roulette(), roulette()], [(None, True)]),               # box still up at the end
+    ],
+    ids=["held", "quick", "gap_joined", "held_then_quick", "at_end"],
+)
+def test_find_items(frames, expected):
+    assert [(i.left_at, i.quick) for i in find_items(readings(frames))] == expected
+
+
+def test_box_episodes():
+    frames = [NONE, A, A, NONE, NONE, NONE, A, NONE]
+    assert box_episodes(readings(frames)) == [(1, 2), (6, 6)]

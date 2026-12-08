@@ -1,6 +1,6 @@
 import pytest
 
-from racereplay.evaluate import compare, load_labels
+from racereplay.evaluate import compare, compare_item_uses, load_item_labels, load_labels
 from racereplay.races import load_races
 
 
@@ -49,3 +49,24 @@ def test_repo_labels_match_races():
         times = load_labels(Path("labels") / f"{name}.csv")
         assert times
         assert race.start <= min(times) and max(times) <= race.end
+
+
+@pytest.mark.parametrize(
+    "found, labels, matched, missed, extra",
+    [
+        ([10.0, 20.25], [10.25, 20.0], 2, [], []),
+        ([10.0], [10.0, 10.5], 1, [10.5], []),          # one detection counts once
+        ([10.0, 15.0], [10.0], 1, [], [15.0]),
+        ([12.0], [10.0], 0, [10.0], [12.0]),            # outside the 0.75 s tolerance
+    ],
+)
+def test_compare_item_uses(found, labels, matched, missed, extra):
+    report = compare_item_uses(found, labels)
+    assert (len(report.matched), report.missed, report.extra) == (matched, missed, extra)
+
+
+def test_repo_item_labels_inside_races():
+    from pathlib import Path
+    for name, race in load_races(Path("races.csv")).items():
+        times = [t for t, _ in load_item_labels(Path("labels") / f"items_{name}.csv")]
+        assert times and race.start <= min(times) and max(times) <= race.end

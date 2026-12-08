@@ -12,7 +12,7 @@ import cv2
 
 from racereplay.frames import sample_frames, save_frame
 from racereplay.hud import ITEM, PLACE, REGIONS, crop
-from racereplay.items import BoxReader, BoxReading, ItemClassifier, content_image, find_held_items
+from racereplay.items import BoxReader, BoxReading, ItemClassifier, content_image, find_items
 from racereplay.place import PlaceReader
 from racereplay.races import load_races
 from racereplay.source import resolve_source
@@ -104,16 +104,16 @@ def main(argv: list[str] | None = None) -> int:
     for c in changes:
         save_frame(video, c.seen_at, out_dir / "events" / f"t{c.time:08.2f}_{c.before}to{c.after}.png")
 
-    items = find_held_items(boxes)
+    items = find_items(boxes)
     classifier = ItemClassifier()
     (out_dir / "items").mkdir(exist_ok=True)
     for item in items:
         image = content_image(cv2.imread(str(out_dir / "item" / f"t{boxes[item.frame_index].time:08.2f}.png")))
         cv2.imwrite(str(out_dir / "items" / f"t{item.start:08.2f}.png"), image)
         item.name = classifier.classify(image)
-    write_csv(out_dir / "items.csv", ["start", "end", "held", "left_at", "how_left", "name"],
+    write_csv(out_dir / "items.csv", ["start", "end", "held", "left_at", "how_left", "quick", "name"],
               [(i.start, i.end, round(i.held, 2), "" if i.left_at is None else i.left_at,
-                i.how_left or "", i.name) for i in items])
+                i.how_left or "", int(i.quick), i.name) for i in items])
 
     places = [p.place for p in points if p.place is not None]
     if places:
@@ -124,5 +124,6 @@ def main(argv: list[str] | None = None) -> int:
     print("Items:")
     for i in items:
         left = "still held at the end" if i.left_at is None else f"left {format_time(i.left_at)} ({i.how_left})"
-        print(f"  {format_time(i.start)}  {i.name}, held {i.held:.2f}s, {left}")
+        held = "used as soon as the roulette stopped" if i.quick else f"held {i.held:.2f}s"
+        print(f"  {format_time(i.start)}  {i.name}, {held}, {left}")
     return 0

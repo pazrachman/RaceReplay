@@ -1,0 +1,13 @@
+# Item uses read by eye from the item-box crops (2 per second, checked at 4 per second
+# where needed): when the item left the box, and which item it was. ~ = 0.5 s precision.
+# "unknown": the roulette stopped and the item was used before it could be seen clearly.
+left_at,item
+556.75,coin
+574.75,unknown
+600.5,banana
+620.25,coin
+642.75,banana
+666.5,banana
+684.25,unknown
+706.0,coin
+728.0,banana
