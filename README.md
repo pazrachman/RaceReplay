@@ -1,6 +1,32 @@
 # RaceReplay
 
-Analyzes Mario Kart 8 Deluxe race recordings and answers:
+**A computer-vision pipeline that reads Mario Kart 8 Deluxe race videos and reports how the player's place changed, which items they used, and what happened to their place after each use. Every number is measured against hand-labeled ground truth.**
+
+Course project, *Advanced Systems Development Using AI* (Reichman University, 2026).
+
+## Highlights
+
+- **Video pipeline:** takes a local video or a YouTube link (yt-dlp), samples frames with FFmpeg at 4 fps and crops the HUD.
+- **Computer vision:** reads the place with OpenCV template matching and detects when an item is held and when it leaves the item box.
+- **Vision LLM, used carefully:** names each item with a vision model limited to a closed list of 22 items, at temperature 0, called once per item (not per frame) and cached, so a second run costs nothing.
+- **Validation:** evaluation scripts compare the output with hand labels: place read correctly in 98–100% of frames, item uses found 20/21 with 100% precision, item names 14/18. Known limits are listed below.
+- **Testing:** 121 pytest tests, with a stub for the vision model so they run with no network and no API cost. Everything runs in Docker.
+
+## Pipeline
+
+```mermaid
+flowchart LR
+    V[Video file or<br/>YouTube link] --> F[FFmpeg<br/>4 frames per second]
+    F --> P[Place<br/>OpenCV template matching]
+    F --> I[Item box<br/>hold and use detection]
+    I --> M[Vision LLM<br/>item name, cached]
+    P --> T[Timeline and<br/>place changes]
+    I --> T
+    T --> R[report.md, CSVs<br/>and frame evidence]
+    M --> R
+```
+
+The question each report answers:
 **How did the player's place change during the race, which items did they use,
 and what happened to their place after each use?**
 
